@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="en-us">
   <head>
+    <script>
+      window.addEventListener('unhandledrejection', function (e) {
+        var r = e.reason, text = r ? (r.name || '') + ' ' + (r.message || r) : '';
+        if (/pointer ?lock/i.test(text)) { e.preventDefault(); e.stopImmediatePropagation(); }
+      });
+    </script>
     <meta charset="utf-8">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <title>Unity Web Player | Brick Factory</title>
@@ -126,7 +132,13 @@
               });
             };
 
-      document.body.appendChild(script);
+      (navigator.gpu ? navigator.gpu.requestAdapter().catch(function () { return null; }) : Promise.resolve(null)).then(function (adapter) {
+        if (adapter) { document.body.appendChild(script); return; }
+        document.body.innerHTML =
+          '<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:#1d2230;color:#fff;font:18px/1.5 sans-serif;text-align:center">' +
+          '<div><b>Brick Factory needs WebGPU.</b><br>This browser does not offer it. Open the game in a recent Chrome or Edge on a desktop computer.<br><br>' +
+          '<b>Brick Factory WebGPU ister.</b><br>Bu tarayıcıda yok. Oyunu masaüstünde güncel Chrome ya da Edge ile aç.</div></div>';
+      });
 
     </script>
   </body>

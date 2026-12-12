@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en-us">
   <head>
+    <meta name="brick-factory-source" content="c1c053be0472619272db7205e9919ffcc79aaa69">
     <script>
       window.addEventListener('unhandledrejection', function (e) {
         var r = e.reason, text = r ? (r.name || '') + ' ' + (r.message || r) : '';
@@ -58,12 +59,12 @@
       }
 
       var buildUrl = "Build";
-      var loaderUrl = buildUrl + "/Web.loader.js";
+      var loaderUrl = buildUrl + "/Web.loader.js?v=c1c053b";
       var config = {
         arguments: [],
-        dataUrl: buildUrl + "/Web.data.unityweb",
-        frameworkUrl: buildUrl + "/Web.framework.js.unityweb",
-        codeUrl: buildUrl + "/Web.wasm.unityweb",
+        dataUrl: buildUrl + "/Web.data.unityweb?v=c1c053b",
+        frameworkUrl: buildUrl + "/Web.framework.js.unityweb?v=c1c053b",
+        codeUrl: buildUrl + "/Web.wasm.unityweb?v=c1c053b",
         streamingAssetsUrl: "StreamingAssets",
         companyName: "LightTriadGames",
         productName: "Brick Factory",
@@ -143,3 +144,4 @@
     </script>
   </body>
 </html>
+

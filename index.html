@@ -132,13 +132,112 @@
               });
             };
 
-      (navigator.gpu ? navigator.gpu.requestAdapter().catch(function () { return null; }) : Promise.resolve(null)).then(function (adapter) {
-        if (adapter) { document.body.appendChild(script); return; }
-        document.body.innerHTML =
-          '<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:#1d2230;color:#fff;font:18px/1.5 sans-serif;text-align:center">' +
-          '<div><b>Brick Factory needs WebGPU.</b><br>This browser does not offer it. Open the game in a recent Chrome or Edge on a desktop computer.<br><br>' +
-          '<b>Brick Factory WebGPU ister.</b><br>Bu tarayıcıda yok. Oyunu masaüstünde güncel Chrome ya da Edge ile aç.</div></div>';
-      });
+      (function () {
+        function showWebGpuError(enTitle, enBody, trTitle, trBody, details, canRetry) {
+          document.body.innerHTML = '';
+          var wrap = document.createElement('div');
+          wrap.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:#1d2230;color:#fff;font:18px/1.5 sans-serif;text-align:center';
+          var box = document.createElement('div');
+          box.style.cssText = 'max-width:640px';
+          function addBlock(title, body, marginTop) {
+            var h = document.createElement('div');
+            h.style.cssText = 'font-weight:700;' + (marginTop ? 'margin-top:' + marginTop + ';' : '');
+            h.textContent = title;
+            var p = document.createElement('div');
+            p.style.cssText = 'margin-top:4px;opacity:.92';
+            p.textContent = body;
+            box.appendChild(h);
+            box.appendChild(p);
+          }
+          addBlock(enTitle, enBody, '');
+          addBlock(trTitle, trBody, '18px');
+          if (canRetry) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = 'Retry / Tekrar dene';
+            btn.style.cssText = 'margin-top:20px;padding:10px 20px;border:0;border-radius:6px;background:#f5c542;color:#1d2230;font:600 15px/1 sans-serif;cursor:pointer';
+            btn.onclick = function () { location.reload(); };
+            box.appendChild(btn);
+          }
+          if (details) {
+            var diag = document.createElement('div');
+            diag.style.cssText = 'margin-top:18px;font:12px/1.4 monospace;opacity:.65;word-break:break-word';
+            diag.textContent = details;
+            box.appendChild(diag);
+          }
+          wrap.appendChild(box);
+          document.body.appendChild(wrap);
+        }
+
+        if (window.isSecureContext === false) {
+          showWebGpuError(
+            'Brick Factory needs WebGPU over HTTPS.',
+            'WebGPU only works on HTTPS (or localhost). Open this page over HTTPS in a recent desktop Chrome or Edge.',
+            'Brick Factory için WebGPU (HTTPS) gerekir.',
+            'WebGPU yalnızca HTTPS (veya localhost) üzerinde çalışır. Sayfayı masaüstünde güncel Chrome ya da Edge ile HTTPS adresinden açın.',
+            'reason=insecure-context | protocol=' + location.protocol,
+            false
+          );
+          return;
+        }
+        if (!navigator.gpu || typeof navigator.gpu.requestAdapter !== 'function') {
+          showWebGpuError(
+            'Brick Factory needs WebGPU.',
+            'This browser does not offer WebGPU. Open the game in a recent Chrome or Edge on a desktop computer.',
+            'Brick Factory WebGPU ister.',
+            'Bu tarayıcı WebGPU sunmuyor. Oyunu masaüstünde güncel Chrome ya da Edge ile açın.',
+            'reason=no-api | secureContext=' + String(window.isSecureContext) + ' | ua=' + navigator.userAgent,
+            false
+          );
+          return;
+        }
+
+        function probe(opts) {
+          try {
+            return navigator.gpu.requestAdapter(opts).then(
+              function (a) {
+                if (!a) return 'null';
+                var fb = a.isFallbackAdapter || (a.info && a.info.isFallbackAdapter);
+                return fb ? 'fallback' : 'ok';
+              },
+              function (e) { return 'err:' + (e && e.message ? e.message : String(e)); }
+            );
+          } catch (e) {
+            return Promise.resolve('throw:' + (e && e.message ? e.message : String(e)));
+          }
+        }
+
+        navigator.gpu.requestAdapter().then(
+          function (adapter) {
+            if (adapter) { document.body.appendChild(script); return; }
+            Promise.all([
+              probe({ powerPreference: 'high-performance' }),
+              probe({ powerPreference: 'low-power' }),
+              probe({ forceFallbackAdapter: true })
+            ]).then(function (r) {
+              showWebGpuError(
+                'Brick Factory could not get a WebGPU adapter.',
+                'This browser supports WebGPU, but graphics acceleration is disabled, your GPU driver is blocked/outdated, or the browser GPU process needs a restart. Enable graphics acceleration in chrome://settings/system, check chrome://gpu, and fully restart the browser.',
+                'Brick Factory WebGPU adaptörü alamadı.',
+                'Tarayıcınız WebGPU destekliyor ancak grafik hızlandırma kapalı, ekran kartı sürücüsü engelli/eski veya tarayıcının GPU süreci yanıt vermiyor. chrome://settings/system üzerinden grafik hızlandırmayı açın, chrome://gpu sayfasını kontrol edin ve tarayıcıyı tamamen kapatıp yeniden açın.',
+                'reason=no-adapter | default=null | highPerf=' + r[0] + ' | lowPower=' + r[1] + ' | fallback=' + r[2] + ' | ua=' + navigator.userAgent,
+                true
+              );
+            });
+          },
+          function (err) {
+            var msg = err && err.message ? err.message : String(err);
+            showWebGpuError(
+              'Brick Factory could not start WebGPU.',
+              'The browser rejected the WebGPU adapter request. Check chrome://settings/system (graphics acceleration), chrome://gpu, and restart the browser.',
+              'Brick Factory WebGPU başlatamadı.',
+              'Tarayıcı WebGPU adaptör isteğini reddetti. chrome://settings/system (grafik hızlandırma) ve chrome://gpu ayarlarını kontrol edip tarayıcıyı yeniden başlatın.',
+              'reason=adapter-error | error=' + msg + ' | ua=' + navigator.userAgent,
+              true
+            );
+          }
+        );
+      })();
 
     </script>
   </body>
